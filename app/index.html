@@ -243,7 +243,7 @@ const DEFAULT_CATS=['Housing','Utilities','Groceries','Take Out','Dining & Bars'
 const RESERVED=['Bill payment','Transfer','Income','Uncategorized'];
 const NOSPEND=['Bill payment','Transfer','Income'];
 /* Which Budgeter this is. Written into every backup as "appVersion". Keep it the same as "version" in package.json. */
-const APP_VERSION='2.4.0';
+const APP_VERSION='2.5.0';
 const blank=()=>({v:2,income:[],bills:[],accounts:[],goals:[],cats:DEFAULT_CATS.map(name=>({name,budget:0})),rules:'',done:{},actual:{},applied:{},showPlanned:false,interestIn:false,kickoff:'',kickDone:false,nw:{},merch:{},extra:0,strategy:'avalanche'});
 
 let plan=null,tx={},view={y:now.getFullYear(),m:now.getMonth()},tab='overview',fq='',fcat='',ftag='';

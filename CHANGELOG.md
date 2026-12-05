@@ -2,6 +2,37 @@
 
 Changes in this fork (Budgeter-categorizer) since the original Budgeter 2.0.0. Changes are in `app/index.html` unless an entry says otherwise. After updating it, run `bash install.sh` again, because the installed Mac app is a copy made when it's built.
 
+## 2.5.0 — 2026-12-05
+
+Four changes ported from the original Budgeter (ReckingBallResearch/Budgeter, commits from 2026-11-21), combined with this fork's AI sorting and its 2.4.0 safety work. Left out on purpose: renaming the Spending tab, the permanent Transport category with built-in transit words and its one-time refiling of old purchases, and the Entrepreneurial category.
+
+### Changed
+- **Bills no longer count against the budget by default.** Logged spending comes from your imported statements and already includes paid bills, so the Overview used to count rent and utilities twice: once from the Bills tab and once as logged spending. Bills due this month now show as a note. A new checkbox under Spending vs budget, **Count bills from the Bills tab too**, brings back the old behaviour if you log by hand. (Upstream db2fe22, e28cc7b.)
+- **The import preview flags rows instead of hiding them.** Every row found is listed, with a tick-all box. Rows that match a saved transaction, look like a statement summary line, or repeat a row of overlapping screenshots are highlighted with the reason and start unticked; tick one to import it anyway. A flagged already-logged row shows its saved copy's category. (Upstream ab8df32.)
+- AI category sorting in the import window only sends the rows that are ticked.
+- The preview table keeps its scroll position when AI picks arrive or you change a category.
+- Rules help: "Bill payment" or "Transfer" is for paying off a card or loan from checking.
+
+### Added
+- **A statement finds its account and can update it.** Before reading transactions from a PDF, screenshot or pasted statement, the AI reads the statement's account box. The app picks the account by its last 4 digits, then the file name (CSVs too), then words in its name (nicknames such as BofA, Amex and Citi count), then its type if it's your only one of that kind. When nothing matches, the picker turns amber and offers to add the account. The balance, statement balance and due date, minimum payment, credit limit and APR/APY are offered as checkboxes showing the current values; older statements start unticked. (Upstream 69255df, ab8df32.)
+- **Last 4 digits** field on accounts (optional). It's learned the first time you import a statement for the account.
+- Already-logged transactions that have no account get the statement's account when you import ("Import 3 and tag 1").
+- Saving category rules adds any category they name that you don't have yet. (Upstream 5cbee61.)
+- `tests/manual-checklist-2.5.0.md`.
+
+### Fixed
+- Reading statements with the AI: lines from the summary box ("New Balance", "Minimum Payment Due") are no longer imported as transactions, a minus sign the AI added that isn't printed next to that amount is removed, and a tie between plus and minus amounts is settled by the account type. (Upstream 69255df.)
+- A remembered "Uncategorized" (saved by versions before 2.1.0) no longer overrides a category rule. (Upstream 5cbee61.)
+- A rule's category is matched to your categories ignoring case. "autopay = transfer" used to file payments under "transfer", which isn't Transfer, so they counted as spending. Rules that name the same new category in different cases add it once.
+- "1 has an AI-picked category to review" (was "1 have …").
+
+### Data
+- New plan setting `billsIn` (yes/no) and new account field `last4`. Restore refuses a `last4` that isn't 1–4 digits. Older versions ignore both and can restore a 2.5.0 backup.
+
+### Known limits
+- Tested in headless Chrome with a simulated Ollama, not with a real model or real statements. How well the account box is read depends on the model and the statement's layout. See `tests/manual-checklist-2.5.0.md`.
+- The account box is read from the first screenshot only.
+
 ## 2.4.0 — 2026-11-17
 
 ### Added
