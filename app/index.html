@@ -256,7 +256,7 @@ const DEFAULT_CATS=['Housing','Utilities','Groceries','Take Out','Dining & Bars'
 const RESERVED=['Bill payment','Transfer','Income','Uncategorized'];
 const NOSPEND=['Bill payment','Transfer','Income'];
 /* Which Budgeter this is. Written into every backup as "appVersion". Keep it the same as "version" in package.json. */
-const APP_VERSION='2.5.0';
+const APP_VERSION='2.6.0';
 const blank=()=>({v:2,income:[],bills:[],accounts:[],goals:[],cats:DEFAULT_CATS.map(name=>({name,budget:0})),rules:'',done:{},actual:{},applied:{},showPlanned:false,interestIn:false,kickoff:'',kickDone:false,nw:{},merch:{},extra:0,strategy:'avalanche',charts:[],chartSpan:12});
 
 let plan=null,tx={},view={y:now.getFullYear(),m:now.getMonth()},tab='overview',fq='',fcat='',ftag='';
@@ -447,7 +447,9 @@ async function buildBackupText(){
   for(const m of months){await ensureTx(m);t[m]={items:tx[m].items};check[m]=monthCheck(tx[m].items)}
   /* "version" is the format of the file and stays 2, so older copies of Budgeter can still read it.
      "appVersion" says which Budgeter wrote it. */
-  const data=JSON.stringify({app:'budgeter',version:2,appVersion:APP_VERSION,exported:new Date().toISOString(),plan,tx:t,check},null,1);
+  /* a plan with no charts leaves the list out, so 2.5.0 and older can still restore the file (they refuse a list there) */
+  const p=plan.charts?.length?plan:Object.fromEntries(Object.entries(plan).filter(([k])=>k!=='charts'));
+  const data=JSON.stringify({app:'budgeter',version:2,appVersion:APP_VERSION,exported:new Date().toISOString(),plan:p,tx:t,check},null,1);
   return{text:data,monthCount:months.length};
 }
 /* While some saved data can't be read, what's on screen is incomplete, so a backup would look normal but hold a blank

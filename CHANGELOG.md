@@ -2,6 +2,29 @@
 
 Changes in this fork (Budgeter-categorizer) since the original Budgeter 2.0.0. Changes are in `app/index.html` unless an entry says otherwise. After updating it, run `bash install.sh` again, because the installed Mac app is a copy made when it's built.
 
+## 2.6.0 — 2026-12-05
+
+### Added
+- **Your own charts on Trends.** Type a merchant, tag or category (several with commas) under **Your charts** and click **Add chart**. Each chart follows that one thing month by month, in money spent or number of purchases, with the total, average per month and per purchase, this month, a dashed average line, the merchants it mostly is, and the matching transactions. Charts can be edited and removed, and show the last 6, 12 or 24 months or all of them. **Ask about your spending** is given each chart's monthly numbers. (Ported from upstream 5cbee61.)
+- `tests/manual-checklist-2.6.0.md`.
+
+### Changed from upstream
+- Charts leave out Transfer, Bill payment and Income, the same categories left out of spending everywhere else in the app. Upstream counted Bill payment, so paying off a card from checking was charted on top of the card's purchases.
+
+### Data
+- New plan fields `charts` (a list) and `chartSpan` (months to show; 0 means all).
+- **Restore checks charts.** Each chart needs a valid, unique id and a name. Its words, tags and categories must be lists of at most 100 pieces of text of at most 200 characters, and it shows `"amt"` or `"n"`. At most 200 charts. `chartSpan` must be a whole number from 0 to 600. A field a later version adds to a chart must be a plain value, as elsewhere. A backup that breaks one of these is refused with the reason, and nothing changes.
+- The chart editor keeps to the same limits, so the app never writes a backup it would refuse.
+- Older backups (no `charts`) and `charts: null` restore as no charts.
+- **Going back to 2.5.0:** a backup with no charts leaves the list out, so 2.5.0 and 2.4.0 can still restore it. A backup that has charts needs 2.6.0 or later: older versions refuse it with "the plan's \"charts\" is not a plain value" and change nothing. To go back, remove your charts, then download a backup. 2.5.0 also opens data saved by 2.6.0 on the same computer and ignores the charts.
+
+### Fixed
+- A strange saved span, or a typo'd date decades back, can't freeze the page: charts draw at most 600 months.
+
+### Known limits
+- Tested in headless Chrome, not on the Mac or Windows app yet. See `tests/manual-checklist-2.6.0.md`.
+- On a phone, the import preview's table scrolls sideways to show the amounts, as it did in 2.4.0 and 2.5.0.
+
 ## 2.5.0 — 2026-12-05
 
 Four changes ported from the original Budgeter (ReckingBallResearch/Budgeter, commits from 2026-11-21), combined with this fork's AI sorting and its 2.4.0 safety work. Left out on purpose: renaming the Spending tab, the permanent Transport category with built-in transit words and its one-time refiling of old purchases, and the Entrepreneurial category.
