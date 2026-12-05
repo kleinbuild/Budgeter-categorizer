@@ -18,6 +18,7 @@ This folder is the source of truth. Edit `app/index.html` here; the desktop app 
 - Keep the light/dark tokens on `:root` and the phone layout (≤640px) working.
 - Don't trust a small model with signs or arithmetic: the AI copies amounts as printed and the app sets the sign (`fromClaude`); for questions the app computes every total in `spendingFacts()` and the AI only explains them.
 
+- Statement imports read the account box first (`stmtAcct`). With statement text, `stmtInfo` keeps a value only where it's printed next to its label and reads the last 4 digits itself; `findAcct` matches by last 4, then file name, then name words (issuer nicknames like BofA and Amex count). Account changes are checkboxes the user sees before import, and older statements default off. An account's `last4` is digits only (`fieldProblem` refuses anything else on restore).
 - Bills don't count against the Overview budget unless `plan.billsIn` is on (a checkbox under Spending vs budget). Logged spending comes from statements and already includes paid bills. Bill payment (paying off a card or loan from checking) and Transfer stay out of spending either way; account balances come from statements, not from logged items.
 
 ## Run
