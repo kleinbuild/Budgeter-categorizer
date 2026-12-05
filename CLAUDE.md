@@ -18,6 +18,8 @@ This folder is the source of truth. Edit `app/index.html` here; the desktop app 
 - Keep the light/dark tokens on `:root` and the phone layout (≤640px) working.
 - Don't trust a small model with signs or arithmetic: the AI copies amounts as printed and the app sets the sign (`fromClaude`); for questions the app computes every total in `spendingFacts()` and the AI only explains them.
 
+- Bills don't count against the Overview budget unless `plan.billsIn` is on (a checkbox under Spending vs budget). Logged spending comes from statements and already includes paid bills. Bill payment (paying off a card or loan from checking) and Transfer stay out of spending either way; account balances come from statements, not from logged items.
+
 ## Run
 - Browser preview: the `budgeter` config in `.claude/launch.json` serves `app/` on port 8765 (localStorage-only mode, same as desktop).
 - Desktop dev: `npm install` once, then `npm start`. Install or update the Mac app: `bash install.sh` (builds with electron-builder and copies to /Applications). Electron 44 and later need macOS 13 or newer.
