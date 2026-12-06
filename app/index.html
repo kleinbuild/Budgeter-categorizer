@@ -442,13 +442,15 @@ function toCents(amt){
 }
 const monthCheck=items=>({count:items.length,cents:items.reduce((total,t)=>total+toCents(+t.amt||0),0)});
 /* The text of a backup file and how many months it holds. Used by Backup and by the safety copy made before a restore. */
-async function buildBackupText(){
+/* forOlder: a file Budgeter 2.5.0 and older can restore. Their restore refuses a plan field that's a list, so the
+   charts (2.6.0 on) are left out; everything else in 2.6 they accept as it is. */
+async function buildBackupText(forOlder){
   const months=await allMonths(),t={},check={};
   for(const m of months){await ensureTx(m);t[m]={items:tx[m].items};check[m]=monthCheck(tx[m].items)}
   /* "version" is the format of the file and stays 2, so older copies of Budgeter can still read it.
      "appVersion" says which Budgeter wrote it. */
   /* a plan with no charts leaves the list out, so 2.5.0 and older can still restore the file (they refuse a list there) */
-  const p=plan.charts?.length?plan:Object.fromEntries(Object.entries(plan).filter(([k])=>k!=='charts'));
+  const p=plan.charts?.length&&!forOlder?plan:Object.fromEntries(Object.entries(plan).filter(([k])=>k!=='charts'));
   const data=JSON.stringify({app:'budgeter',version:2,appVersion:APP_VERSION,exported:new Date().toISOString(),plan:p,tx:t,check},null,1);
   return{text:data,monthCount:months.length};
 }
@@ -458,12 +460,28 @@ function backupBlockedMessage(){
   if(!saveBlocked())return'';
   return Object.keys(S.bad).length?'Backup is off while some saved data can’t be read. Use “Save a copy of the unreadable data” in the note at the top.':'Backup is off because your data didn’t load. Reload the page first.';
 }
-async function backup(){
+/* Like "Save as" with an older file type: with charts, you choose a full backup or one for 2.5.0 and older that leaves
+   them out. With no charts the full backup already restores in older versions, so there's nothing to choose. */
+async function backup(forOlder){
   if(backupBlockedMessage()){toast(backupBlockedMessage());return}
-  const {text,monthCount}=await buildBackupText();
+  const n=plan.charts?.length||0;
+  if(forOlder===undefined&&n){
+    const d=$('#dlg');
+    d.innerHTML=`<h3>Which kind of backup?</h3>
+    <p>Budgeter 2.5.0 and older can’t restore a backup that has charts. Everything else is the same in both.</p>
+    <div class="fld upd"><button class="btn pri" type="button" data-kind="full">For 2.6 and later</button><small class="muted">Everything, including your ${n} chart${n>1?'s':''}.</small>
+    <button class="btn" type="button" data-kind="older">For 2.5 and older</button><small class="muted">Leaves out your chart${n>1?'s':''}. Use it to move your data to a computer with an older version.</small></div>
+    <div class="acts"><button class="btn" data-close>Cancel</button></div>`;
+    d.onkeydown=null;d.oninput=d.onchange=null;
+    d.querySelector('[data-close]').onclick=()=>d.close();
+    d.querySelectorAll('[data-kind]').forEach(x=>x.onclick=()=>{d.close();backup(x.dataset.kind==='older')});
+    d.showModal();return;
+  }
+  const {text,monthCount}=await buildBackupText(!!forOlder);
   /* reading every month can find a damaged one that hadn't been opened yet */
   if(backupBlockedMessage()){showBad();toast(backupBlockedMessage());return}
-  try{await saveFile(`budgeter-backup-${TODAY}.json`,text,'application/json');toast(`Backup ready: plan and ${monthCount} months of spending`)}catch(e){toast('Backup was not saved')}
+  const older=!!forOlder&&n>0;
+  try{await saveFile(`budgeter-backup-${TODAY}${older?'-for-2.5-and-older':''}.json`,text,'application/json');toast(`Backup ready: plan and ${monthCount} months of spending${older?`, without your chart${n>1?'s':''}`:''}`)}catch(e){toast('Backup was not saved')}
 }
 
 /* ---------- checking a backup before it is restored ----------
@@ -2372,7 +2390,7 @@ document.addEventListener('click',e=>{
   else if(act==='fund')fundGoal(id);
   else if(act==='nextstmt')nextStmt(id);
   else if(act==='ics'){const {tips}=project();const sel=b.dataset.i==='all'?tips:[tips[+b.dataset.i]].filter(Boolean);if(sel.length)tipIcs(sel)}
-  else if(act==='backup')backup();
+  else if(act==='backup')backup(undefined);
   else if(act==='restore'){if(saveBlocked())toast(Object.keys(S.bad).length?'First deal with the unreadable data in the note at the top, then restore':'Nothing can be saved right now. Reload the page, then restore');else $('#rf').click()}
   else if(act==='badsave')saveBad().then(()=>toast('Copy saved. Keep that file: it holds the data exactly as it was stored.'),()=>toast('The copy was not saved'));
   else if(act==='badclear')clearBad();
