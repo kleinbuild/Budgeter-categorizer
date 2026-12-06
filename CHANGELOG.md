@@ -2,6 +2,22 @@
 
 Changes in this fork (Budgeter-categorizer) since the original Budgeter 2.0.0. Changes are in `app/index.html` unless an entry says otherwise. After updating it, run `bash install.sh` again, because the installed Mac app is a copy made when it's built.
 
+## 2.6.1 — 2026-12-06
+
+Backups that work across versions, in both directions.
+
+### Added
+- **A backup for 2.5 and older.** With charts, **Download backup** asks which kind, like "Save as" with an older file type: **For 2.6 and later** has everything, and **For 2.5 and older** leaves out your charts (the one thing older versions refuse) and is named `budgeter-backup-DATE-for-2.5-and-older.json`. Without charts there's nothing to choose, because the backup already restores in older versions.
+- `tests/manual-checklist-2.6.1.md`.
+
+### Changed
+- **Restoring a backup from a newer version.** Until now, one field this version didn't recognise was enough to refuse a whole backup. From 2.6.1, restore keeps what it understands and leaves out the rest. The restore question lists what will be left out and which newer version made the file, so you can cancel, and the toast says how many parts were left out. Left-out parts are never kept.
+  - Left out: fields this version has no rule for that aren't plain values (lists or sets), anywhere in the plan, its records or transactions, and any unknown part of a remembered merchant, a net worth month or an applied dividend.
+  - Still refused: a field this version knows with the wrong kind of value (for example a balance that isn't a number), a `__proto__` name, and a newer file format (`"version"` above 2).
+  - Plain unknown values (text, numbers, yes/no) are kept, as before.
+  - This only helps from 2.6.1 on. 2.6.0 and older still refuse a newer backup that has something they don't know, which is what **For 2.5 and older** is for.
+- A chart with an unknown field that's a list or set is now left out with a note, instead of refusing the file.
+
 ## 2.6.0 — 2026-12-05
 
 ### Added
