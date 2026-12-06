@@ -531,6 +531,36 @@ function fieldProblem(key,v){
 /* charts: how many, how many words each, and months shown at most (50 years), so a strange saved span or a typo'd
    old date can't freeze the page. The chart editor keeps to the same limits, so the app never writes a backup it refuses */
 const MAX_CHARTS=200,MAX_CHART_WORDS=100,MAX_CHART_WORD=200,CH_MAX=600;
+/* ---------- parts of a backup this version doesn't understand ----------
+   A later version may add fields this one has never heard of. Rather than refuse the whole file (what 2.6.0 and older
+   do), they're left out: removed from the file before it's checked, never kept, and listed when you're asked to
+   restore, so you can cancel. Only fields with no rule here are left out. Anything this version knows is still checked
+   strictly by checkBackup(), a "__proto__" name is still refused, and so is a newer file format (version above 2).
+   A field that's a plain value (text, a number, yes/no) is kept as it always was. */
+const PLAN_KNOWN=['income','bills','accounts','goals','cats','done','actual','applied','payOn','nw','merch','rules','kickoff','extra','charts','chartSpan'];
+const plainVal=v=>v==null||typeof v==='boolean'||isFiniteNum(v)||typeof v==='string';
+const hasRule=k=>k==='id'||k==='last4'||ID_FIELDS.has(k)||DATE_FIELDS.has(k)||NUM_FIELDS.has(k)||FREQ_FIELDS.has(k);
+function leaveOut(b){
+  const n=new Map(),note=w=>n.set(w,(n.get(w)||0)+1);
+  if(!isObj(b)||!isObj(b.plan))return[];
+  const p=b.plan;
+  /* the top of the plan: something this version doesn't know that isn't a plain value */
+  Object.keys(p).forEach(k=>{if(k!=='__proto__'&&!PLAN_KNOWN.includes(k)&&!plainVal(p[k])){delete p[k];note(`the plan’s “${k.slice(0,40)}”`)}});
+  /* a field of a record that has no rule of its own and isn't a plain value */
+  const recs=(list,what,keep)=>{if(Array.isArray(list))list.forEach(r=>{if(isObj(r))Object.keys(r).forEach(k=>{if(k==='__proto__'||hasRule(k)||keep?.includes(k)||plainVal(r[k]))return;delete r[k];note(`“${k.slice(0,40)}” in ${what}`)})})};
+  recs(p.income,'income sources');recs(p.bills,'bills');recs(p.accounts,'accounts');recs(p.goals,'goals');recs(p.cats,'categories');
+  recs(p.charts,'charts',['words','tags','cats']);
+  if(isObj(b.tx))Object.values(b.tx).forEach(m=>{if(isObj(m))recs(m.items,'transactions')});
+  /* sets whose entries have a fixed shape: any part this version doesn't know is left out, plain or not */
+  const shaped=(o,what,ks)=>{if(isObj(o))Object.values(o).forEach(v=>{if(isObj(v))Object.keys(v).forEach(k=>{if(k==='__proto__'||ks.includes(k))return;delete v[k];note(`“${k.slice(0,40)}” in ${what}`)})})};
+  shaped(p.merch,'remembered merchants',['desc','cat','tag','acct']);
+  shaped(p.nw,'net worth history',['a','d','dt']);
+  shaped(p.applied,'applied dividends',['f','v']);
+  return[...n].map(([w,c])=>c>1?`${w} (${c} places)`:w);
+}
+/* is version a (like "2.7.0") newer than b? */
+const verParts=v=>String(v).split('.').slice(0,3).map(x=>parseInt(x,10)||0);
+const verNewer=(a,b)=>{const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 function checkBackup(b){
   const problems=[];
   const bad=msg=>{if(problems.length<MAX_PROBLEMS)problems.push(msg)};
@@ -612,8 +642,7 @@ function checkBackup(b){
   if(!isEmpty(p.kickoff)&&!isIsoDate(p.kickoff))bad('the kickoff day is not a date');
   if(!isNumOrEmpty(p.extra))bad('the extra debt payment is not a number');
   /* anything else at the top of the plan (settings, and fields this version doesn't know) must be a plain value */
-  const known=['income','bills','accounts','goals','cats','done','actual','applied','payOn','nw','merch','rules','kickoff','extra','charts','chartSpan'];
-  Object.keys(p).forEach(k=>{if(known.includes(k))return;const v=p[k];if(k==='__proto__'||!(v==null||typeof v==='boolean'||isFiniteNum(v)||shortText(v)))bad(`the plan's "${k.slice(0,40)}" is not a plain value`)});
+  Object.keys(p).forEach(k=>{if(PLAN_KNOWN.includes(k))return;const v=p[k];if(k==='__proto__'||!(v==null||typeof v==='boolean'||isFiniteNum(v)||shortText(v)))bad(`the plan's "${k.slice(0,40)}" is not a plain value`)});
 
   if(b.tx!==undefined&&!isObj(b.tx))bad('the spending is not grouped by month');
   const months=isObj(b.tx)?Object.keys(b.tx):[];
@@ -658,9 +687,11 @@ function restore(file){
   const r=new FileReader();
   r.onload=()=>{
     let b;try{b=JSON.parse(String(r.result))}catch(e){toast('That file is not a valid backup');return}
-    const problems=checkBackup(b);
+    const left=leaveOut(b),problems=checkBackup(b);
     if(problems.length){tell('This backup was not restored',['Nothing was changed. The file has '+(problems.length>=MAX_PROBLEMS?'several problems, starting with':problems.length>1?'these problems':'this problem')+':',...problems]);return}
     const ms=Object.keys(b.tx||{});
+    const made=typeof b.appVersion==='string'&&verNewer(b.appVersion,APP_VERSION)?`This backup was made by Budgeter ${b.appVersion.slice(0,20)}, which is newer than this one (${APP_VERSION}). `:'';
+    const why=left.length?[`${made}This version doesn’t understand ${left.length>1?'these parts':'this part'}, so ${left.length>1?'they’ll':'it’ll'} be left out:`,...left.map(x=>'• '+x),'Everything else is restored as usual.']:[];
     ask(`Restore your plan and ${ms.length} months of spending from this backup${b.exported?' ('+b.exported.slice(0,10)+')':''}?`,'Restore',async()=>{
       /* First save what is here now, so a wrong restore can be undone. */
       const safetyName=`budgeter-before-restore-${TODAY}.json`;
@@ -680,13 +711,13 @@ function restore(file){
         let saved=savePlan();
         ms.forEach(m=>{tx[m]={items:b.tx[m].items};saved=saveTx(m)&&saved});
         render();
-        if(saved)toast('Backup restored');
+        if(saved)toast(left.length?`Backup restored, leaving out ${left.length>1?`${left.length} parts`:'1 part'} this version doesn’t understand`:'Backup restored');
         else tell('The backup was only partly saved',['It shows on screen now, but not all of it could be saved, probably because this page’s storage is full.',`Your data from before the restore is in ${safetyName}.`]);
       };
       /* a plain download can't confirm the file was written (a save dialog may have been cancelled), so ask */
       if(confirmed)apply();
       else ask(`A copy of what’s here now was downloaded as ${safetyName}. Check that it saved, then restore.`,'Restore now',apply);
-    });
+    },why);
   };
   r.readAsText(file);
 }
@@ -1023,9 +1054,9 @@ function openForm(title,fields,vals,onSave){
   };
   d.showModal();
 }
-function ask(msg,label,yes){
+function ask(msg,label,yes,lines){
   const d=$('#dlg');
-  d.innerHTML=`<h3>${esc(msg)}</h3><div class="acts"><button class="btn" data-close>Cancel</button><button class="btn pri" id="fy">${esc(label)}</button></div>`;
+  d.innerHTML=`<h3>${esc(msg)}</h3>${(lines||[]).map(l=>`<p>${esc(l)}</p>`).join('')}<div class="acts"><button class="btn" data-close>Cancel</button><button class="btn pri" id="fy">${esc(label)}</button></div>`;
   d.onkeydown=null;d.oninput=d.onchange=null;
   d.querySelector('[data-close]').onclick=()=>d.close();
   $('#fy').onclick=()=>{d.close();yes()};d.showModal();
