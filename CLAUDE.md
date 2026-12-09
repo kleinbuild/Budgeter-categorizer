@@ -28,6 +28,7 @@ This folder is the source of truth. Edit `app/index.html` here; the desktop app 
 ## Run
 - Browser preview: the `budgeter` config in `.claude/launch.json` serves `app/` on port 8765 (localStorage-only mode, same as desktop).
 - Desktop dev: `npm install` once, then `npm start`. Install or update the Mac app: `bash install.sh` (builds with electron-builder and copies to /Applications). Electron 44 and later need macOS 13 or newer.
+- User guide screenshots: `npm run screenshots` retakes every image in `docs/images/user-guide/` with made-up sample data, a fixed date and a fake local AI, in a headless browser with a throwaway profile. It needs `SCREENSHOT_BROWSER` in `.env`. Retake them after any visible change, and add a shot to `scripts/capture-screenshots.cjs` when the guide gets a new section.
 
 ## Machines
 This project is developed on more than one computer (Windows, macOS, Linux).

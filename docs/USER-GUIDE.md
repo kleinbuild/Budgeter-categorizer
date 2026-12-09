@@ -133,44 +133,68 @@ From top to bottom:
 
 Categories are the groups your spending is sorted into, such as Groceries or Pets. It pays to set them up **before** your first import. The AI can only sort spending into categories that already exist, and it sorts into Uncategorized anything that doesn't fit.
 
-### Where categories live
+Budgeter starts with 14 categories: Housing, Utilities, Groceries, Take Out, Dining & Bars, Transport, Insurance, Subscriptions, Health, Shopping, Entertainment, Travel, Savings and Other.
 
-Categories are on the **Overview** tab, in the **Spending vs budget** table near the bottom.
+Four more are built in and always available: **Uncategorized**, **Transfer**, **Bill payment** and **Income**. You can't rename or remove these. Transfer, Bill payment and Income don't count as spending.
+
+### Before your first import
+
+The first time you click **Import statement**, Budgeter asks you to check your categories first. This happens once, and only if you haven't logged or imported any spending yet.
+
+![The Check your categories first window, with Import anyway and Review categories buttons](images/user-guide/first-import.png)
+
+- **Review categories** opens the categories editor. When you click **Save and import**, the import window opens.
+- **Import anyway** skips straight to the import window.
+
+### Open the categories editor
+
+Go to **Spending** and click **Categories**. This works at any time, even before you've added any accounts.
+
+![The top of the Categories window: each category has a name box, a budget box, up and down buttons and a remove button, with a note of where it's used; Take Out is being renamed to Eating out](images/user-guide/categories-editor.png)
+
+Each row has:
+
+- **The name.** Type over it to rename the category. See [Rename a category](#rename-a-category).
+- **The monthly budget.** It applies to every month. Leave it empty for no budget.
+- **↑ and ↓** to move it. Category menus everywhere follow this order, so put the ones you use most at the top.
+- **×** to remove it. Click **Undo** on the row if you change your mind before saving.
+- **A note below it** saying where it's used, for example "27 transactions, 2 rules and 2 remembered merchants", or "Not used yet".
+
+Nothing changes until you click **Save**. **Cancel** throws away everything you changed in the window.
+
+### Add a category
+
+1. In the categories editor, type the name in **New category** at the bottom of the list.
+2. Type a monthly budget if you want one.
+3. Click **Add**, or press Enter. Add as many as you like.
+4. Click **Save**.
+
+![The bottom of the Categories window: a new category, Kids' activities, has been added, with the New category box, Add button and Save button below](images/user-guide/categories-add.png)
+
+The AI can use new categories from the next sort.
+
+> [!NOTE]
+> Each name must be different from the others, ignoring upper and lower case, and can't be one of the four built-in names.
+
+### Remove categories you won't use
+
+Click **×** on the row, then **Save**. The AI won't use a removed category. Before removing one that already has spending in it, read [Remove a category](#remove-a-category).
+
+### Budgets on the Overview
+
+The **Overview** tab shows your categories again in the **Spending vs budget** table, with how much of each budget is used this month.
 
 ![The Spending vs budget table: each category with a drag handle, a monthly budget box, bills, logged spending, what's left, a progress bar and a remove button; the Add category button is below](images/user-guide/categories-budget.png)
 
-Each row shows:
-
-- **Monthly budget**: type an amount. It applies to every month.
+- **Monthly budget**: type an amount. It's the same budget as in the editor.
 - **Bills**: scheduled bills in this category this month.
 - **Logged**: purchases you've logged or imported.
 - **Left**: budget minus bills minus logged. It turns red when you're over.
 
-Budgeter starts with 14 categories: Housing, Utilities, Groceries, Take Out, Dining & Bars, Transport, Insurance, Subscriptions, Health, Shopping, Entertainment, Travel, Savings and Other.
-
-Four more are built in and always available: **Uncategorized**, **Transfer**, **Bill payment** and **Income**. You can't add or remove these. Transfer, Bill payment and Income don't count as spending.
-
-### Add a category
-
-1. Go to **Overview** and scroll to **Spending vs budget**.
-2. Click **Add category** (below the table).
-3. Type the **Category name** and, if you like, a **Monthly budget**.
-4. Click **Save**.
-
-![The Add category window with a name and a monthly budget filled in](images/user-guide/add-category.png)
-
-The new category appears in the table and in every category menu. The AI can use it from the next sort.
+You can also add a category here with **Add category**, remove one with **×**, or drag a row by its handle (the six dots) to reorder.
 
 > [!NOTE]
-> If the name is already taken (including the four built-in names), nothing is added. Names are exact: "Pets" and "pets" are different categories.
-
-### Remove categories you won't use
-
-Click **×** at the end of the category's row, then **Remove**. The AI won't use a removed category. Before removing one that already has spending in it, read [Remove a category](#remove-a-category).
-
-### Put them in order
-
-Drag a row by its handle (the six dots on the left). Or click the handle and press the up and down arrow keys. Category menus everywhere follow this order, so put the ones you use most at the top.
+> This table only appears once your budget has an account, income source or bill in it. Until then, the Overview says **Nothing here yet**. For months before your kickoff, it's read-only. The categories editor on the Spending tab always works.
 
 ### Help the AI sort well
 
@@ -183,7 +207,7 @@ The AI sees only a few things when it sorts:
 So:
 
 1. **Use plain, descriptive names.** "Pets" or "Kids' activities" works. "Misc 2" or "Fun money" gives the AI nothing to go on.
-2. **Avoid categories that overlap.** If you keep both Take Out and Dining & Bars, the AI will sometimes mix them up. Merge them, or add rules for the places you go most.
+2. **Avoid categories that overlap.** If you keep both Take Out and Dining & Bars, the AI will sometimes mix them up. [Merge them](#merge-two-categories), or add rules for the places you go most.
 3. **Keep the list short.** 10 to 20 categories is plenty. Fewer choices mean fewer wrong picks.
 4. **Add rules for merchants you already know** (next section). Rules are always followed, and the AI also learns from them.
 5. **Teach by example.** Sort a few purchases by hand first. Budgeter remembers each merchant's category and shows those choices to the AI.
@@ -301,36 +325,47 @@ What happens:
 
 ## Revise your categories
 
-You can change your categories at any time. Your budget amounts and the order apply to every month.
+You can change your categories at any time, in the categories editor (**Spending** → **Categories**). Budgets and the order apply to every month.
 
 ### Change a budget
 
-Type the new amount in the category's **Monthly budget** box on the Overview. It saves when you leave the box.
+Type the new amount in the category's budget box in the editor and click **Save**. Or type it in the **Monthly budget** box on the Overview, where it saves when you leave the box.
 
-### Rename or merge a category
+### Rename a category
 
-There is no rename button. To rename a category, or to merge two into one, move everything over to the new name and then remove the old one.
+1. Open the categories editor.
+2. Type the new name over the old one. The note below it says what will be renamed.
+3. Click **Save**.
+4. If the category is already in use, Budgeter lists what will change. Click **Save** again to confirm, or **Back** to keep editing.
 
-1. **Add the new category** (Overview → **Add category**), with its budget. To merge into a category you already have, skip this step.
-2. **Update your rules.** Go to **Spending** → **Category rules** and change every `= Old name` to `= New name`. Click **Save**.
-3. **Move the transactions.** On the **Spending** tab, choose the old category in the category filter. Change each row's category to the new one. Use **‹** to repeat for earlier months.
-   Each change also teaches Budgeter: future imports from that merchant go to the new category.
-4. **Update your bills.** On the **Bills** tab, click **Edit** on each bill in the old category and choose the new one.
-5. **Remove the old category** with **×** in the Spending vs budget table.
+![The Save these changes window: Rename Take Out to Eating out, 27 transactions and 1 remembered merchant will use the new name](images/user-guide/categories-confirm.png)
 
-> [!TIP]
-> Step 3 is what stops the old name from coming back. If you skip it, merchants you sorted into the old category are still remembered that way, and new imports from them will use the old name.
+Renaming changes the name everywhere it's used:
+
+- transactions in every month
+- bills
+- category rules (the part after `=`)
+- remembered merchants, so future imports use the new name
+
+### Merge two categories
+
+To merge one category into another, rename it to the other one's name. For example, rename **Dining & Bars** to **Take Out**. Upper and lower case don't matter.
+
+Everything in the first category moves to the second, as with a rename. The second category keeps its own budget, and the first one's budget is dropped. The confirmation tells you so before anything changes.
+
+> [!WARNING]
+> Renames and merges change saved transactions in every month, and there's no undo. A rename can be reversed by renaming back, but a merge can't be split apart again. If you're unsure, click **Download backup** at the bottom of the page first.
 
 ### Remove a category
 
-Click **×** on its row, then **Remove**. Removing a category doesn't change anything you've already recorded:
+Click **×** on its row in the editor, then **Save**. Removing a category doesn't change anything you've already recorded:
 
-- Transactions keep the old category. The table still shows it, in a row with no budget, while it has spending that month.
+- Transactions keep the old category. The Overview table still shows it, in a row with no budget, while it has spending that month.
 - Rules and remembered merchants that point to it keep using it for new imports.
 - Bills in that category keep it until you edit them. When you edit such a bill, choose a category before you save, because the menu can't show the removed one.
 - The AI stops using it straight away.
 
-To remove a category cleanly, move its transactions, rules and bills first, as in [Rename or merge a category](#rename-or-merge-a-category).
+To move that spending somewhere else instead, [merge](#merge-two-categories) the category into another one rather than removing it.
 
 > [!TIP]
 > Removed one by mistake? Add it again with exactly the same name. Its transactions are still there and join it again.
@@ -416,7 +451,10 @@ Transactions you've already logged are skipped, so re-importing an overlapping s
 Pick the right one from the row's menu. Budgeter remembers it. For a merchant that keeps coming back, add a [category rule](#write-category-rules).
 
 **A category I removed keeps coming back.**
-A rule or a remembered merchant still points to it. See [Rename or merge a category](#rename-or-merge-a-category).
+A rule or a remembered merchant still points to it. Add the category again with the same name, then [merge it](#merge-two-categories) into the one you want. Merging moves its rules and remembered merchants too.
+
+**I can't find Spending vs budget or Add category on the Overview.**
+That table only appears once you've added an account, income source or bill. Use **Spending** → **Categories** instead. It works at any time.
 
 **"Some saved data can't be read."**
 Part of your saved data is damaged. Budgeter stops saving so nothing is overwritten. Click **Save a copy of the unreadable data**, then **Set it aside**. Nothing is deleted. Then use **Restore from backup**.

@@ -5,7 +5,16 @@ Changes in this fork (Budgeter-categorizer) since the original Budgeter 2.0.0. C
 ## Unreleased
 
 ### Added
+- **Categories** button on the Spending tab. It opens one editor for every category: add, rename, merge, remove, reorder and set budgets. Each row says where the category is used. Nothing changes until Save.
+  - **Rename** changes the name everywhere it's used: transactions in every month, bills, category rules and remembered merchants. Before saved data changes, a summary lists what will change.
+  - **Merge**: renaming a category to another one's name (ignoring case) moves everything into that one. Its budget is dropped.
+  - Removing a category works as before: what's already recorded keeps the old name.
+- **Check your categories first**: the first time you click Import statement with no spending saved yet, a one-time window offers to review your categories before importing.
 - A user guide with screenshots, `docs/USER-GUIDE.md`, linked from the README.
+- `npm run screenshots` (`scripts/capture-screenshots.cjs`) retakes the guide's screenshots in a headless Chrome or Edge with made-up sample data. Set `SCREENSHOT_BROWSER` in `.env`.
+
+### Data
+- The plan gains an optional `catsSeen: true` once the first-import window has been shown, or skipped because spending already exists. Backups stay `version: 2`, and older versions accept the field.
 
 ### Fixed
 - In the import window, **Read as CSV** and **Read with local AI** no longer sit inside a stray bordered box. The style for the Overview's "Logged so far" strip was also applied to that row of buttons.

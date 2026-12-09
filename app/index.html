@@ -128,6 +128,13 @@ body.dragging,body.dragging *{user-select:none;-webkit-user-select:none;cursor:g
 .goal .nm{font-weight:600}
 .goal .meta{grid-column:1/-1;font-size:13.5px;color:var(--muted)}
 .goal .bar{grid-column:1/-1}
+/* categories editor: name (with a usage note), budget, then move and remove buttons */
+.catrow{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.catrow .mini{width:100%}
+.catrow.gone input{text-decoration:line-through;opacity:.6}
+.catrow.catnew{border-bottom:0;align-items:center}
+.catbtns{display:flex;gap:2px;justify-content:flex-end;min-width:104px}
+.catbtns .btn.sm{padding:4px 9px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:16px 0 0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .card small{color:var(--muted);font-size:13px}
@@ -1211,6 +1218,159 @@ function editRules(){
       render();
     });
 }
+
+/* ---------- categories editor ----------
+   One place to add, rename, merge, remove, reorder and budget categories. Edits go into a draft and nothing
+   changes until Save. Renaming rewrites the name everywhere it's used: transactions in every month, bills,
+   rules and remembered merchants. Renaming to a name another category already has (ignoring case) merges
+   the two. Removing a category leaves its transactions, bills, rules and merchants as they are, as before. */
+const RESERVED_LC=RESERVED.map(c=>c.toLowerCase());
+/* How often each category name is used, across every month. Loads every month, so call it before changing anything. */
+async function catUsage(){
+  for(const m of await allMonths())await ensureTx(m);
+  const use=Object.create(null),get=n=>use[n]||(use[n]={tx:0,bills:0,rules:0,merch:0});
+  Object.values(tx).forEach(mo=>mo.items.forEach(t=>get(t.cat).tx++));
+  plan.bills.forEach(b=>{if(b.cat)get(b.cat).bills++});
+  (plan.rules||'').split('\n').forEach(l=>{const i=l.lastIndexOf('=');const c=i>0?l.slice(i+1).trim():'';if(c)get(c).rules++});
+  Object.values(plan.merch||{}).forEach(v=>get(v.cat).merch++);
+  return use;
+}
+const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`;
+const useTotal=u=>u?u.tx+u.bills+u.rules+u.merch:0;
+function useText(u){
+  if(!useTotal(u))return'Not used yet';
+  const parts=[u.tx&&plural(u.tx,'transaction'),u.bills&&plural(u.bills,'bill'),u.rules&&plural(u.rules,'rule'),u.merch&&plural(u.merch,'remembered merchant')].filter(Boolean);
+  return parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0];
+}
+/* opts.then runs after a successful Save (the first-import prompt uses it to open the import window) */
+async function openCats(opts={}){
+  const use=await catUsage();
+  /* reading every month can find a damaged one; then nothing may be saved, so don't start editing */
+  if(saveBlocked()){showBad();toast('Categories can’t be changed while some saved data can’t be read. See the note at the top.');return}
+  const d=$('#dlg');
+  d.onkeydown=null;d.oninput=d.onchange=null;
+  /* draft rows: orig is the saved name (null for a new one), obj the saved record so other fields are kept */
+  const draft=plan.cats.map(c=>({orig:c.name,obj:c,name:c.name,budget:+c.budget||0,del:false}));
+  let result=null;
+  const saveLabel=opts.then?'Save and import':'Save';
+  const rowNote=r=>{
+    if(r.del)return`Removed${useTotal(use[r.orig])?`. Its ${useText(use[r.orig])} keep the name “${esc(r.orig)}”`:''}`;
+    const n=r.name.trim();
+    if(r.orig&&n&&n!==r.orig)return`Renames “${esc(r.orig)}”. ${useText(use[r.orig])}`;
+    return r.orig?useText(use[r.orig]):'New';
+  };
+  function drawEdit(){
+    d.innerHTML=`<h3>Categories</h3>
+    <p class="muted small" style="margin:0 0 12px">Your spending is sorted into these. The AI can only choose from this list, and a name is all it knows about a category, so use plain names like “Pets” or “Kids’ activities”. Uncategorized, Transfer, Bill payment and Income are built in.</p>
+    <div class="catlist">${draft.map((r,i)=>`<div class="catrow${r.del?' gone':''}">
+      <div><input data-cname="${i}" value="${esc(r.name)}" aria-label="Category name"${r.del?' disabled':''}><div class="since" id="cnote-${i}">${rowNote(r)}</div></div>
+      <input class="mini" type="number" min="0" step="10" data-cbud="${i}" value="${r.budget||''}" placeholder="budget" aria-label="Monthly budget for ${esc(r.name)}"${r.del?' disabled':''}>
+      <span class="catbtns">${r.del?`<button class="btn sm" type="button" data-cundo="${i}">Undo</button>`:`<button class="btn sm ghost" type="button" data-cmove="${i}" data-dir="-1" aria-label="Move ${esc(r.name)} up"${i?'':' disabled'}>↑</button><button class="btn sm ghost" type="button" data-cmove="${i}" data-dir="1" aria-label="Move ${esc(r.name)} down"${i<draft.length-1?'':' disabled'}>↓</button><button class="btn sm ghost danger" type="button" data-cdel="${i}" aria-label="Remove ${esc(r.name)}">×</button>`}</span>
+    </div>`).join('')}</div>
+    <div class="catrow catnew"><input id="cnew" placeholder="New category" aria-label="New category name"><input class="mini" id="cnewb" type="number" min="0" step="10" placeholder="budget" aria-label="Monthly budget for the new category"><span class="catbtns"><button class="btn sm" type="button" id="cadd">Add</button></span></div>
+    <p class="muted small" style="margin:10px 0 0">To rename, type a new name. To merge two categories, rename one to the other’s name. Budgets apply to every month.</p>
+    <p class="err" id="ferr" style="margin-top:10px"></p>
+    <div class="acts"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="csave">${saveLabel}</button></div>`;
+    d.querySelector('[data-close]').onclick=()=>d.close();
+    d.querySelectorAll('[data-cname]').forEach(el=>el.oninput=()=>{const r=draft[+el.dataset.cname];r.name=el.value;$('#cnote-'+el.dataset.cname).innerHTML=rowNote(r)});
+    d.querySelectorAll('[data-cbud]').forEach(el=>el.oninput=()=>{draft[+el.dataset.cbud].budget=el.value});
+    d.querySelectorAll('[data-cmove]').forEach(el=>el.onclick=()=>{const i=+el.dataset.cmove,j=i+(+el.dataset.dir);[draft[i],draft[j]]=[draft[j],draft[i]];drawEdit();d.querySelector(`[data-cmove="${j}"][data-dir="${el.dataset.dir}"]`)?.focus()});
+    d.querySelectorAll('[data-cdel]').forEach(el=>el.onclick=()=>{const i=+el.dataset.cdel;if(draft[i].orig)draft[i].del=true;else draft.splice(i,1);drawEdit()});
+    d.querySelectorAll('[data-cundo]').forEach(el=>el.onclick=()=>{draft[+el.dataset.cundo].del=false;drawEdit()});
+    const add=()=>{const n=$('#cnew').value.trim();if(!n){$('#ferr').textContent='Type a name for the new category.';return}draft.push({orig:null,obj:null,name:n,budget:$('#cnewb').value,del:false});drawEdit();$('#cnew').focus()};
+    $('#cadd').onclick=add;
+    d.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();if(e.target.id==='cnew'||e.target.id==='cnewb')add();else $('#csave').click()}};
+    $('#csave').onclick=()=>{
+      const r=work();
+      if(r.err){$('#ferr').textContent=r.err;return}
+      result=r;
+      if(r.changes.some(c=>c.used))drawConfirm();else finish();
+    };
+  }
+  /* turns the draft into the new category list, a map of old name -> new name, and a list of what changes */
+  function work(){
+    const keep=draft.filter(r=>!r.del);
+    for(const r of keep){
+      const n=r.name.trim();
+      if(!n)return{err:'Every category needs a name.'};
+      if(RESERVED_LC.includes(n.toLowerCase()))return{err:`“${n}” is built in. Pick another name.`};
+      const b=r.budget===''||r.budget==null?0:parseFloat(r.budget);
+      if(!isRealAmount(b))return{err:`The budget for “${n}” is not a valid amount.`};
+    }
+    const groups=new Map();
+    keep.forEach(r=>{const k=r.name.trim().toLowerCase();if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)});
+    const cats=[],map=Object.create(null),changes=[];
+    for(const r of keep){
+      const n=r.name.trim(),g=groups.get(n.toLowerCase());
+      /* in a group of same-named rows, the one keeping its saved name survives, otherwise the first one */
+      const surv=g.find(x=>x.orig&&x.orig===x.name.trim())||g[0];
+      if(g.filter(x=>!x.orig).length&&g.length>1)return{err:`There is already a category called “${surv.name.trim()}”.`};
+      const b=r.budget===''||r.budget==null?0:Math.max(0,r2(parseFloat(r.budget)));
+      if(r===surv){
+        cats.push({...(r.obj||{}),name:n,budget:b});
+        if(r.orig&&r.orig!==n){map[r.orig]=n;changes.push({kind:'rename',from:r.orig,to:n,used:useTotal(use[r.orig])>0})}
+      }else{
+        map[r.orig]=surv.name.trim();
+        changes.push({kind:'merge',from:r.orig,to:surv.name.trim(),budget:b,used:true});
+      }
+    }
+    draft.filter(r=>r.del&&r.orig).forEach(r=>changes.push({kind:'remove',from:r.orig,used:useTotal(use[r.orig])>0}));
+    return{cats,map,changes};
+  }
+  function drawConfirm(){
+    const line=c=>c.kind==='rename'?`<li><b>Rename “${esc(c.from)}” to “${esc(c.to)}”.</b> ${esc(useText(use[c.from]))} will use the new name.</li>`
+      :c.kind==='merge'?`<li><b>Merge “${esc(c.from)}” into “${esc(c.to)}”.</b> ${esc(useText(use[c.from]))} move to “${esc(c.to)}”.${c.budget?` The ${f0(c.budget)} budget of “${esc(c.from)}” is dropped.`:''}</li>`
+      :`<li><b>Remove “${esc(c.from)}”.</b> ${esc(useText(use[c.from]))} keep the name “${esc(c.from)}” and show without a budget. To move them, rename “${esc(c.from)}” to another category instead.</li>`;
+    d.innerHTML=`<h3>Save these changes?</h3><ul style="padding-left:20px;margin:0 0 12px">${result.changes.filter(c=>c.used).map(line).join('')}</ul>
+    <p class="muted small">Renames and merges change saved transactions in every month. Download a backup first if you might want to undo this.</p>
+    <div class="acts"><button class="btn" type="button" id="cback">Back</button><button class="btn pri" type="button" id="cok">${saveLabel}</button></div>`;
+    $('#cback').onclick=drawEdit;
+    $('#cok').onclick=finish;
+    d.onkeydown=null;
+  }
+  function finish(){
+    const {cats,map}=result,changed=new Set();
+    if(Object.keys(map).length){
+      Object.entries(tx).forEach(([m,mo])=>mo.items.forEach(t=>{if(Object.hasOwn(map,t.cat)){t.cat=map[t.cat];changed.add(m)}}));
+      plan.bills.forEach(b=>{if(b.cat&&Object.hasOwn(map,b.cat))b.cat=map[b.cat]});
+      plan.rules=(plan.rules||'').split('\n').map(l=>{const i=l.lastIndexOf('=');if(i<1)return l;const c=l.slice(i+1).trim();return Object.hasOwn(map,c)?l.slice(0,i).trimEnd()+' = '+map[c]:l}).join('\n');
+      Object.values(plan.merch||{}).forEach(v=>{if(Object.hasOwn(map,v.cat))v.cat=map[v.cat]});
+      mIdx=null;
+      if(Object.hasOwn(map,fcat))fcat=map[fcat];
+    }
+    plan.cats=cats;
+    let saved=savePlan();
+    changed.forEach(m=>{saved=saveTx(m)&&saved});
+    d.close();render();
+    const n=result.changes.length;
+    if(!saved)tell('Not all changes were saved',['They show on screen now, but not all of them could be saved, probably because this page’s storage is full.']);
+    else{toast(n?`Categories saved (${plural(n,'change')})`:'Categories saved');opts.then?.()}
+  }
+  drawEdit();
+  d.showModal();
+  $('#cnew').focus();
+}
+/* Before the very first import, point new users at their categories once: the AI can only use what's in the list. */
+async function startImport(){
+  if(!plan.catsSeen){
+    let any=false;
+    for(const m of await allMonths()){await ensureTx(m);if(tx[m].items.length){any=true;break}}
+    plan.catsSeen=true;savePlan();
+    if(!any){
+      const d=$('#dlg');
+      d.onkeydown=null;d.oninput=d.onchange=null;
+      d.innerHTML=`<h3>Check your categories first</h3>
+      <p>Imported spending is sorted into your categories. The AI can only choose from your list, so take a minute to add the ones you need, like “Pets” or “Kids’ activities”, and remove ones you won’t use.</p>
+      <p class="muted small">You can change them any time with Categories on the Spending tab.</p>
+      <div class="acts"><button class="btn" type="button" id="fimp">Import anyway</button><button class="btn pri" type="button" id="fcats">Review categories</button></div>`;
+      $('#fimp').onclick=()=>{d.close();openImport()};
+      $('#fcats').onclick=()=>{d.close();openCats({then:openImport})};
+      d.showModal();
+      return;
+    }
+  }
+  openImport();
+}
 /* sort this month's uncategorized purchases: your memory and rules first, then the AI for the rest */
 /* sorting state for the Spending tab: which month, how far along, and whether you asked it to stop */
 let monthSort=null;
@@ -2104,7 +2264,7 @@ function txRows(){
 function vSpend(){
   const tags=tagList(),L=logged(mk(view)),byTag=Object.create(null),its=(tx[mk(view)]?.items||[]),aiN=its.filter(t=>t.ai).length,unN=its.filter(t=>t.amt<0&&t.cat==='Uncategorized').length;if(fcat==='__ai'&&!aiN)fcat='';L.items.forEach(t=>{if(t.tag)byTag[t.tag]=(byTag[t.tag]||0)-t.amt});
   return`<div class="sec" style="margin-top:18px">${qaHtml()}</div>
-  <div class="row"><button class="btn" data-act="timport">Import statement</button><button class="btn" data-act="trules">Category rules</button>${monthSort?`<button class="btn" data-act="taistop"${monthSort.stop?' disabled':''}>${monthSort.stop?'Stopping after this batch…':`Stop sorting (${monthSort.i} of ${monthSort.n} done${monthSort.m!==mk(view)?`, ${esc(monthSort.m)}`:''})`}</button>`:unN?`<button class="btn" data-act="taisort">Sort ${unN} uncategorized</button>`:''}${aiN?`<button class="btn" data-act="taiok"${aiChosen().length?'':' disabled'}>${aiOkLabel(aiChosen().length)}</button>`:''}<button class="btn ghost" data-act="tadd">Add with more detail</button></div>
+  <div class="row"><button class="btn" data-act="timport">Import statement</button><button class="btn" data-act="tcats">Categories</button><button class="btn" data-act="trules">Category rules</button>${monthSort?`<button class="btn" data-act="taistop"${monthSort.stop?' disabled':''}>${monthSort.stop?'Stopping after this batch…':`Stop sorting (${monthSort.i} of ${monthSort.n} done${monthSort.m!==mk(view)?`, ${esc(monthSort.m)}`:''})`}</button>`:unN?`<button class="btn" data-act="taisort">Sort ${unN} uncategorized</button>`:''}${aiN?`<button class="btn" data-act="taiok"${aiChosen().length?'':' disabled'}>${aiOkLabel(aiChosen().length)}</button>`:''}<button class="btn ghost" data-act="tadd">Add with more detail</button></div>
   ${Object.keys(byTag).length?`<p class="muted small">Tagged this month: ${Object.entries(byTag).map(([k,v])=>`${esc(k)} ${f2(v)}`).join(' · ')}</p>`:''}
   <div class="row"><input class="grow" id="q" placeholder="Search merchant" value="${esc(fq)}" aria-label="Search"><select id="fc" style="width:auto" aria-label="Category filter"><option value="">All categories</option>${aiN?`<option value="__ai"${fcat==='__ai'?' selected':''}>AI picks to review (${aiN})</option>`:''}${catList().map(c=>`<option${c===fcat?' selected':''}>${esc(c)}</option>`).join('')}</select><select id="ft" style="width:auto" aria-label="Tag filter"><option value="">All tags</option>${tags.map(c=>`<option${c===ftag?' selected':''}>${esc(c)}</option>`).join('')}</select></div>
   <p id="txs" class="muted">${txSum()}</p>
@@ -2443,7 +2603,7 @@ document.addEventListener('click',e=>{
   else if(act==='chby'){const c=plan.charts.find(x=>x.id===id);if(c){c.by=b.dataset.by==='n'?'n':'amt';savePlan();paint()}}
   else if(act==='chedit')editChart(id);
   else if(act==='chdel'){const c=plan.charts.find(x=>x.id===id);if(c)ask(`Remove the chart “${c.name}”?`,'Remove',()=>{plan.charts=plan.charts.filter(x=>x.id!==id);savePlan();paint()})}
-  else if(act==='timport')openImport();else if(act==='trules')editRules();
+  else if(act==='timport')startImport();else if(act==='trules')editRules();else if(act==='tcats')openCats();
   else if(act==='taisort')aiSortMonth();
   else if(act==='taistop'){if(monthSort){monthSort.stop=true;paint()}}
   else if(act==='taiok'){const m=mk(view),ch=aiChosen();if(!ch.length)return;ch.forEach(t=>{delete t.ai;aiSkip.delete(t.id);learn(t,true)});saveTx(m);savePlan();
