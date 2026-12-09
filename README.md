@@ -4,6 +4,8 @@ NOTE: This is a fork of the original project, `Budgeter`.
 
 A monthly budget planner that keeps your data on your own computer. No account, no sync, no ads.
 
+**New to Budgeter?** Read the [user guide](docs/USER-GUIDE.md): setting up, categories, importing statements and reviewing the AI's picks, with screenshots.
+
 - **Overview:** income − bills − goals = spending money for the month, what's left to spend per day, a calendar of money in and out, and projected account balances. It warns you when a bill would overdraw an account and when to move money.
 - **Bills and income** on any schedule (weekly, every 2 weeks, twice a month, monthly, yearly…), including variable bills like energy and water: enter each month's amount when the bill arrives.
 - **Spending:** quick logging, CSV import from your bank, category rules, tags, and budgets per category (drag to reorder).

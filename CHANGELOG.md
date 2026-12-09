@@ -2,6 +2,32 @@
 
 Changes in this fork (Budgeter-categorizer) since the original Budgeter 2.0.0. Changes are in `app/index.html` unless an entry says otherwise. After updating it, run `bash install.sh` again, because the installed Mac app is a copy made when it's built.
 
+## 2.7.0 — 2026-12-08
+
+Categories get a home of their own, so you can set them up before your first import and change them later.
+
+### Added
+- **Categories** button on the Spending tab. It opens one editor for every category: add, rename, merge, remove, reorder and set budgets. It works at any time, even before the Overview shows Spending vs budget. Each row says where the category is used. Nothing changes until Save.
+  - **Rename** changes the name everywhere it's used: transactions in every month, bills, category rules, remembered merchants and charts on Trends (a chart named after the category takes the new name). Before saved data changes, a summary lists what will change.
+  - **Merge**: renaming a category to another one's name (ignoring case) moves everything into that one. Its budget is dropped.
+  - Removing a category works as before: what's already recorded keeps the old name.
+- **Check your categories first**: the first time you click Import statement with no spending saved yet, a one-time window offers to review your categories before importing.
+- **Category rules lists your categories.** The rules window shows your categories and the built-in Transfer, Bill payment and Income. Click one to add a line `keyword = Category` with "keyword" selected, ready to type over.
+- A user guide with screenshots, `docs/USER-GUIDE.md`, linked from the README.
+- `tests/manual-checklist-2.7.0.md`.
+- `npm run screenshots` (`scripts/capture-screenshots.cjs`) retakes the guide's screenshots in a headless Chrome or Edge with made-up sample data. Set `SCREENSHOT_BROWSER` in `.env`.
+
+### Data
+- The plan gains an optional `catsSeen: true` once the first-import window has been shown, or skipped because spending already exists. Restore refuses a `catsSeen` that isn't yes or no. Backups stay `version: 2`. It's a plain value, so older versions keep it and **Download backup** needs no "for older versions" choice for it.
+
+### Fixed
+- In the import window, **Read as CSV** and **Read with local AI** no longer sit inside a stray bordered box. The style for the Overview's "Logged so far" strip was also applied to that row of buttons.
+
+### Known limits
+- Tested in headless Edge with sample data, not on the Mac or Windows app yet. See `tests/manual-checklist-2.7.0.md`.
+- Renames and merges have no undo. The confirmation suggests downloading a backup first.
+- The first-import window doesn't appear for people who already have spending saved; they find Categories on the Spending tab.
+
 ## 2.6.1 — 2026-12-06
 
 Backups that work across versions, in both directions.
