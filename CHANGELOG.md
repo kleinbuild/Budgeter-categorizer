@@ -2,6 +2,14 @@
 
 Changes in this fork (Budgeter-categorizer) since the original Budgeter 2.0.0. Changes are in `app/index.html` unless an entry says otherwise. After updating it, run `bash install.sh` again, because the installed Mac app is a copy made when it's built.
 
+## Unreleased
+
+### Added
+- A user guide with screenshots, `docs/USER-GUIDE.md`, linked from the README.
+
+### Fixed
+- In the import window, **Read as CSV** and **Read with local AI** no longer sit inside a stray bordered box. The style for the Overview's "Logged so far" strip was also applied to that row of buttons.
+
 ## 2.6.1 — 2026-12-06
 
 Backups that work across versions, in both directions.

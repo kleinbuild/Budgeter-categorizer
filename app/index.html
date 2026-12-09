@@ -64,7 +64,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
 .eq b{font:700 29px/1.1 var(--head);letter-spacing:-.01em}
 .eq .op{font:500 24px/1 var(--head);color:var(--muted);padding-bottom:4px}
 .eq .free b{font-size:37px}
-.left{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0 0}
+/* the "Logged so far" strip on the Overview; not the .acts.left button rows in dialogs */
+.left:not(.acts){display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0 0}
 .left b{font:700 22px var(--head)}
 .note{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13.5px;color:var(--muted);margin:8px 0 0}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
