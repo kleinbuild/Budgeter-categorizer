@@ -1,6 +1,6 @@
 # Budgeter user guide
 
-For Budgeter 2.4.0.
+For Budgeter 2.7.0.
 
 Budgeter is a monthly budget planner. It shows how much you can spend this month after bills and savings goals, tracks what you've spent by category, and warns you before a bill would overdraw an account. Your data stays on your computer.
 
@@ -71,6 +71,7 @@ Do these in order the first time. Each takes a few minutes.
 1. Click the **Accounts** tab, then **Add account**.
 2. Enter a name, pick the **Type** (checking, savings, credit card, loan and so on) and the **Current balance**.
 3. Fill in any extra boxes that appear for that type. For a credit card, the **Due day of the month** is required.
+   **Last 4 digits** is optional. It helps Budgeter match a statement to this account, and it's filled in the first time you import one.
 4. Click **Save**. Repeat for each account.
 
 ### 2. Add your income
@@ -84,7 +85,7 @@ Do these in order the first time. Each takes a few minutes.
 1. Click the **Bills** tab, then **Add bill**.
 2. Enter the bill's name, amount, how often it's due and a due date.
 3. Choose **Pay from**. If the bill is charged to a credit card, pick the card.
-4. Choose a **Category**. The bill counts toward that category's budget.
+4. Choose a **Category**. This groups the bill on the Bills tab. Bills don't count against your category budgets unless you turn that on; see [Budgets on the Overview](#budgets-on-the-overview).
 5. Optional boxes:
    - **The amount varies**: for utilities. Budgeter reminds you to enter the real amount when the bill should be out.
    - **Pays down a loan**: each payment lowers that loan's balance.
@@ -112,12 +113,13 @@ The kickoff tells Budgeter which day your budget starts, and what each account h
 
 The **Overview** tab answers "how much can I spend this month?"
 
-![The Overview: income minus bills minus goals equals spending money, then what's left to spend, a bill reminder, the quick log form and the month's calendar](images/user-guide/overview.png)
+![The Overview: income minus goals equals spending money, then what's logged and left to spend, notes about bills and card payments, a bill reminder, the quick log form and the month's calendar](images/user-guide/overview.png)
 
 From top to bottom:
 
-- **Income − Bills − Goals = Spending money.** Goals are the monthly amounts your savings goals need.
+- **Income − Goals = Spending money.** Goals are the monthly amounts your savings goals need.
 - **Logged so far** and **Left to spend**, with about how much you can spend per day for the rest of the month.
+- **Notes** about bills and card payments. Bills due this month aren't subtracted here: your statements already include the bills you've paid, so they count once, when they're logged. Card payments only pay off earlier charges, so they aren't counted either.
 - **Alerts**, when there's something to do:
   - **A bill to enter**: a variable bill should have arrived. Type the amount due and click **Save**.
   - **New statement?**: a credit card's due date has passed. Click **New statement** to enter the next one.
@@ -184,14 +186,15 @@ Click **×** on the row, then **Save**. The AI won't use a removed category. Bef
 
 The **Overview** tab shows your categories again in the **Spending vs budget** table, with how much of each budget is used this month.
 
-![The Spending vs budget table: each category with a drag handle, a monthly budget box, bills, logged spending, what's left, a progress bar and a remove button; the Add category button is below](images/user-guide/categories-budget.png)
+![The Spending vs budget table: each category with a drag handle, a monthly budget box, logged spending, what's left, a progress bar and a remove button; below it the Add category button and the Count bills from the Bills tab too checkbox](images/user-guide/categories-budget.png)
 
 - **Monthly budget**: type an amount. It's the same budget as in the editor.
-- **Bills**: scheduled bills in this category this month.
-- **Logged**: purchases you've logged or imported.
-- **Left**: budget minus bills minus logged. It turns red when you're over.
+- **Logged**: purchases you've logged or imported this month.
+- **Left**: budget minus logged. It turns red when you're over.
 
 You can also add a category here with **Add category**, remove one with **×**, or drag a row by its handle (the six dots) to reorder.
+
+**Count bills from the Bills tab too**, below the table, adds this month's bills to their categories. Leave it off if you import statements, because your statements already include the bills you paid. Turn it on only if you log spending by hand and don't log bills.
 
 > [!NOTE]
 > This table only appears once your budget has an account, income source or bill in it. Until then, the Overview says **Nothing here yet**. For months before your kickoff, it's read-only. The categories editor on the Spending tab always works.
@@ -220,7 +223,7 @@ So:
 A rule says "if the description contains this word, use this category."
 
 1. Go to **Spending** and click **Category rules**.
-2. Type one rule per line in the form `keyword = Category`. For example:
+2. Type one rule per line in the form `keyword = Category`. Or click a category under **Your categories**: Budgeter adds a line `keyword = `_(that category)_ with "keyword" selected, so you can type the word straight away. For example:
    ```
    trader joe = Groceries
    shell = Transport
@@ -231,13 +234,13 @@ A rule says "if the description contains this word, use this category."
 3. Leave **Also re-categorize uncategorized transactions in this month** ticked to sort the Uncategorized transactions in the month you're viewing with your new rules straight away.
 4. Click **Save**.
 
-![The Category rules window with eight keyword = Category rules](images/user-guide/category-rules.png)
+![The Category rules window: eight keyword = Category rules, then Your categories as buttons, the built-in Transfer, Bill payment and Income, and the re-categorize checkbox](images/user-guide/category-rules.png)
 
 How rules work:
 
 - Matching ignores upper and lower case. The keyword can be anywhere in the description.
 - The first rule that matches wins, so put specific rules above general ones.
-- The category after `=` must be spelled exactly as in your category list.
+- The category after `=` is matched to your list ignoring upper and lower case. If you name a category you don't have yet, Budgeter adds it when you save.
 - A merchant you've sorted before uses its last category first, before any rule.
 - Use **Bill payment** for payments already tracked on the Bills tab (such as a credit card payment), so they aren't counted twice. Use **Transfer** for money moved between your own accounts.
 
@@ -260,7 +263,7 @@ To record money coming in, or to add more detail, go to **Spending** and click *
 ### Import a statement
 
 1. Go to **Spending** and click **Import statement**.
-2. Choose the **Account these transactions belong to**.
+2. Check the **Account these transactions belong to**. For PDFs, screenshots and statement text, the AI reads the statement's account box first and Budgeter picks the matching account by its last 4 digits, the file name or its name. If nothing matches, the menu turns amber and offers to add the account.
 3. Give Budgeter the transactions in one of these ways:
    - **CSV file from your bank or card**: works in both versions.
    - **Paste rows**: paste CSV rows into the box, then click **Read as CSV**.
@@ -272,14 +275,15 @@ To record money coming in, or to add more detail, go to **Spending** and click *
 ![The top of the Import a statement window: account menu, CSV file, screenshots, PDF, the model menu and a box for pasted rows](images/user-guide/import-dialog.png)
 
 4. **For a CSV**, check the column choices. Budgeter guesses which column is the date, the description and the amount. If your bank shows money out as positive numbers, change **In the amount column** to **Positive amounts are money out**.
-5. **Check the preview.** Every transaction is listed with the category it will get.
+5. **Check the preview.** Every row found is listed with the category it will get.
 
 ![The import preview: eight transactions, each with a checkbox and a category menu; four categories are marked AI](images/user-guide/import-preview.png)
 
    - Categories marked **AI** were picked by the local AI. The rest come from your rules and the merchants you've sorted before.
    - To fix a category, pick another from its menu. Budgeter remembers your choice for that merchant.
    - Untick any row you don't want to import.
-   - Transactions you've already logged are skipped automatically.
+   - Rows that look already logged, look like a statement summary line ("New Balance"), or repeat a row of overlapping screenshots are highlighted with the reason and start unticked. Tick one to import it anyway.
+   - For a statement, the account's balance, due date and other details it shows are offered as checkboxes. Older statements start unticked.
    - If the AI read money in and money out backwards, click **Flip them**.
    - While the AI is sorting, you can click **Stop sorting**, or **Import** straight away. Picks that are already done are kept.
 6. Click **Import** _(number)_.
@@ -293,7 +297,7 @@ Budgeter opens the Spending tab on the imported month, showing the AI picks so y
 
 On the **Spending** tab:
 
-![The Spending tab: the quick log form, buttons for Import statement, Category rules, Sort uncategorized and Approve AI picks, search and filters, and the month's transactions](images/user-guide/spending.png)
+![The Spending tab: the quick log form, buttons for Import statement, Categories, Category rules, Sort uncategorized and Approve AI picks, search and filters, and the month's transactions](images/user-guide/spending.png)
 
 - **Search merchant**, **All categories** and **All tags** filter the list.
 - To change a category, pick a new one from the row's menu. Other charges from the same merchant this month that are Uncategorized or AI picks change with it.
@@ -338,7 +342,7 @@ Type the new amount in the category's budget box in the editor and click **Save*
 3. Click **Save**.
 4. If the category is already in use, Budgeter lists what will change. Click **Save** again to confirm, or **Back** to keep editing.
 
-![The Save these changes window: Rename Take Out to Eating out, 27 transactions and 1 remembered merchant will use the new name](images/user-guide/categories-confirm.png)
+![The Save these changes window: Rename Take Out to Eating out, 27 transactions, 1 remembered merchant and 1 chart will use the new name](images/user-guide/categories-confirm.png)
 
 Renaming changes the name everywhere it's used:
 
@@ -346,6 +350,7 @@ Renaming changes the name everywhere it's used:
 - bills
 - category rules (the part after `=`)
 - remembered merchants, so future imports use the new name
+- charts on the Trends tab (a chart named after the category takes the new name too)
 
 ### Merge two categories
 
@@ -403,8 +408,11 @@ Budgeter shows when you'll be debt-free and how much interest you'll save compar
 ![The Trends tab: the Ask about your spending panel, summary cards and a stacked bar chart of spending by category over six months](images/user-guide/trends.png)
 
 - **Logged spending by month** covers the month you're viewing and the 5 before it, by category. Bills aren't included.
+- **Your charts** follow one thing month by month. Type a merchant, a tag or a category (several with commas) and click **Add chart**. Each chart shows the total, the average per month and per purchase, and which merchants it mostly is. **Money** and **Purchases** switch between amounts and counts. Transfer, Bill payment and Income are left out.
 - **Net worth** draws a point for each month you updated a balance.
-- **Ask about your spending** (desktop app with the local AI): click a suggested question or type your own. Budgeter works out every total itself and the AI only explains them, but double-check anything important.
+- **Ask about your spending** (desktop app with the local AI): click a suggested question or type your own. Budgeter works out every total itself, including your charts, and the AI only explains them, but double-check anything important.
+
+![Your charts on the Trends tab: a chart for the Take Out category with its total, purchases, average per month and per purchase, and a bar for each month with a dashed average line](images/user-guide/trends-charts.png)
 
 ### Goals
 
@@ -417,6 +425,7 @@ Click **Add goal** and enter a target amount and, optionally, a target date. Goa
 The buttons are at the bottom of every page.
 
 - **Download backup** saves your whole budget, every month of spending, to a file named `budgeter-backup-`_(date)_`.json`. Keep it somewhere safe.
+  If you have charts, it asks which kind: **For 2.6 and later** has everything, and **For 2.5 and older** leaves out your charts so an older copy of Budgeter can restore it.
 - **Restore from backup** loads a backup file. It replaces what's in Budgeter now.
 
 When you restore:
@@ -427,6 +436,8 @@ When you restore:
 4. Check that the copy saved, then click **Restore now**.
 
 Backups work in both directions between the browser version and the desktop app. Backups from the older Monthly planner app restore too.
+
+A backup from a newer version of Budgeter restores as well. If it has parts this version doesn't know, the restore question lists them, and they're left out.
 
 ---
 
@@ -445,7 +456,7 @@ It's a scanned PDF, which is a picture. Take screenshots of its pages and import
 For a CSV, change **In the amount column**. For screenshots, PDFs or pasted text, click **Flip them** in the preview.
 
 **Some rows weren't imported.**
-Transactions you've already logged are skipped, so re-importing an overlapping statement is safe. Rows with an unreadable date or amount are skipped too.
+Rows that look already logged start unticked in the preview, so re-importing an overlapping statement is safe. Rows with an unreadable date or amount are skipped.
 
 **The AI put a merchant in the wrong category.**
 Pick the right one from the row's menu. Budgeter remembers it. For a merchant that keeps coming back, add a [category rule](#write-category-rules).

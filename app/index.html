@@ -135,6 +135,10 @@ body.dragging,body.dragging *{user-select:none;-webkit-user-select:none;cursor:g
 .catrow.catnew{border-bottom:0;align-items:center}
 .catbtns{display:flex;gap:2px;justify-content:flex-end;min-width:104px}
 .catbtns .btn.sm{padding:4px 9px}
+/* category rules: the list of categories to click */
+.catpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.catpick .btn.sm{padding:3px 10px;font-weight:500}
+.fld .lbl{font-size:13px;color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:16px 0 0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .card small{color:var(--muted);font-size:13px}
@@ -264,7 +268,7 @@ const DEFAULT_CATS=['Housing','Utilities','Groceries','Take Out','Dining & Bars'
 const RESERVED=['Bill payment','Transfer','Income','Uncategorized'];
 const NOSPEND=['Bill payment','Transfer','Income'];
 /* Which Budgeter this is. Written into every backup as "appVersion". Keep it the same as "version" in package.json. */
-const APP_VERSION='2.6.1';
+const APP_VERSION='2.7.0';
 const blank=()=>({v:2,income:[],bills:[],accounts:[],goals:[],cats:DEFAULT_CATS.map(name=>({name,budget:0})),rules:'',done:{},actual:{},applied:{},showPlanned:false,interestIn:false,kickoff:'',kickDone:false,nw:{},merch:{},extra:0,strategy:'avalanche',charts:[],chartSpan:12});
 
 let plan=null,tx={},view={y:now.getFullYear(),m:now.getMonth()},tab='overview',fq='',fcat='',ftag='';
@@ -545,7 +549,7 @@ const MAX_CHARTS=200,MAX_CHART_WORDS=100,MAX_CHART_WORD=200,CH_MAX=600;
    restore, so you can cancel. Only fields with no rule here are left out. Anything this version knows is still checked
    strictly by checkBackup(), a "__proto__" name is still refused, and so is a newer file format (version above 2).
    A field that's a plain value (text, a number, yes/no) is kept as it always was. */
-const PLAN_KNOWN=['income','bills','accounts','goals','cats','done','actual','applied','payOn','nw','merch','rules','kickoff','extra','charts','chartSpan'];
+const PLAN_KNOWN=['income','bills','accounts','goals','cats','done','actual','applied','payOn','nw','merch','rules','kickoff','extra','charts','chartSpan','catsSeen'];
 const plainVal=v=>v==null||typeof v==='boolean'||isFiniteNum(v)||typeof v==='string';
 const hasRule=k=>k==='id'||k==='last4'||ID_FIELDS.has(k)||DATE_FIELDS.has(k)||NUM_FIELDS.has(k)||FREQ_FIELDS.has(k);
 function leaveOut(b){
@@ -646,6 +650,7 @@ function checkBackup(b){
       });
     }
   }
+  if(p.catsSeen!=null&&typeof p.catsSeen!=='boolean')bad(`the plan's "catsSeen" is not yes or no`);
   if(p.chartSpan!=null&&!(Number.isInteger(p.chartSpan)&&p.chartSpan>=0&&p.chartSpan<=CH_MAX))bad('the months to show on charts is not a number of months');
   if(!isEmpty(p.kickoff)&&!isIsoDate(p.kickoff))bad('the kickoff day is not a date');
   if(!isNumOrEmpty(p.extra))bad('the extra debt payment is not a number');
@@ -1217,29 +1222,44 @@ function editRules(){
       if(o.reapply){const m=mk(view);tx[m].items.forEach(t=>{if(t.cat==='Uncategorized'||(t.cat==='Income'&&t.amt>0))t.cat=catFor(t.desc,t.amt)});saveTx(m)}
       render();
     });
+  /* your categories, for reference: clicking one starts a rule for it with "keyword" selected, ready to type over */
+  const ta=$('#f-rules'),box=document.createElement('div'),pick=c=>`<button class="btn sm" type="button" data-rcat="${esc(c)}">${esc(c)}</button>`;
+  box.className='fld';
+  box.innerHTML=`<span class="lbl" id="rcats-l">Your categories</span>
+    <div class="catpick" role="group" aria-labelledby="rcats-l">${plan.cats.map(c=>c.name).filter(c=>!RESERVED.includes(c)).map(pick).join('')}</div>
+    <div class="catpick" role="group" aria-label="Built-in categories"><span class="muted small">Built in:</span>${['Transfer','Bill payment','Income'].map(pick).join('')}</div>
+    <small>Click one to start a rule for it, then type the word to match. To add, rename or remove categories, use Categories on the Spending tab.</small>`;
+  $('#dlg [data-k="rules"]').after(box);
+  box.onclick=e=>{
+    const b=e.target.closest('[data-rcat]');if(!b)return;
+    const v=ta.value.replace(/\s+$/,''),start=v?v.length+1:0;
+    ta.value=(v?v+'\n':'')+'keyword = '+b.dataset.rcat;
+    ta.focus();ta.setSelectionRange(start,start+7);ta.scrollTop=ta.scrollHeight;
+  };
 }
 
 /* ---------- categories editor ----------
    One place to add, rename, merge, remove, reorder and budget categories. Edits go into a draft and nothing
    changes until Save. Renaming rewrites the name everywhere it's used: transactions in every month, bills,
-   rules and remembered merchants. Renaming to a name another category already has (ignoring case) merges
+   rules, remembered merchants and charts. Renaming to a name another category already has (ignoring case) merges
    the two. Removing a category leaves its transactions, bills, rules and merchants as they are, as before. */
 const RESERVED_LC=RESERVED.map(c=>c.toLowerCase());
 /* How often each category name is used, across every month. Loads every month, so call it before changing anything. */
 async function catUsage(){
   for(const m of await allMonths())await ensureTx(m);
-  const use=Object.create(null),get=n=>use[n]||(use[n]={tx:0,bills:0,rules:0,merch:0});
+  const use=Object.create(null),get=n=>use[n]||(use[n]={tx:0,bills:0,rules:0,merch:0,charts:0});
   Object.values(tx).forEach(mo=>mo.items.forEach(t=>get(t.cat).tx++));
   plan.bills.forEach(b=>{if(b.cat)get(b.cat).bills++});
   (plan.rules||'').split('\n').forEach(l=>{const i=l.lastIndexOf('=');const c=i>0?l.slice(i+1).trim():'';if(c)get(c).rules++});
   Object.values(plan.merch||{}).forEach(v=>get(v.cat).merch++);
+  (plan.charts||[]).forEach(c=>uniqCI(c.cats||[]).forEach(n=>get(n).charts++));
   return use;
 }
 const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`;
-const useTotal=u=>u?u.tx+u.bills+u.rules+u.merch:0;
+const useTotal=u=>u?u.tx+u.bills+u.rules+u.merch+u.charts:0;
 function useText(u){
   if(!useTotal(u))return'Not used yet';
-  const parts=[u.tx&&plural(u.tx,'transaction'),u.bills&&plural(u.bills,'bill'),u.rules&&plural(u.rules,'rule'),u.merch&&plural(u.merch,'remembered merchant')].filter(Boolean);
+  const parts=[u.tx&&plural(u.tx,'transaction'),u.bills&&plural(u.bills,'bill'),u.rules&&plural(u.rules,'rule'),u.merch&&plural(u.merch,'remembered merchant'),u.charts&&plural(u.charts,'chart')].filter(Boolean);
   return parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0];
 }
 /* opts.then runs after a successful Save (the first-import prompt uses it to open the import window) */
@@ -1335,6 +1355,11 @@ async function openCats(opts={}){
       plan.bills.forEach(b=>{if(b.cat&&Object.hasOwn(map,b.cat))b.cat=map[b.cat]});
       plan.rules=(plan.rules||'').split('\n').map(l=>{const i=l.lastIndexOf('=');if(i<1)return l;const c=l.slice(i+1).trim();return Object.hasOwn(map,c)?l.slice(0,i).trimEnd()+' = '+map[c]:l}).join('\n');
       Object.values(plan.merch||{}).forEach(v=>{if(Object.hasOwn(map,v.cat))v.cat=map[v.cat]});
+      /* charts follow the new name too, and a chart named after the old category takes the new name */
+      (plan.charts||[]).forEach(c=>{
+        if(Array.isArray(c.cats)&&c.cats.some(n=>Object.hasOwn(map,n)))c.cats=uniqCI(c.cats.map(n=>Object.hasOwn(map,n)?map[n]:n));
+        if(Object.hasOwn(map,c.name))c.name=map[c.name];
+      });
       mIdx=null;
       if(Object.hasOwn(map,fcat))fcat=map[fcat];
     }

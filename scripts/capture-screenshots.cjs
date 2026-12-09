@@ -57,7 +57,7 @@ function sampleData() {
     accounts: [
       { id: 'chk', name: 'Everyday Checking', type: 'checking', bal: 3200, upd: '2026-12-01' },
       { id: 'sav', name: 'Savings', type: 'savings', bal: 8500, apy: 4, upd: '2026-12-01' },
-      { id: 'visa', name: 'Visa card', type: 'credit', bal: 640, limit: 5000, dueDay: 20, duedate: '2026-12-20', stmt: 412.35, payfrom: 'chk', apr: 22.9, min: 35, lead: 2, upd: '2026-12-01' },
+      { id: 'visa', name: 'Visa card', type: 'credit', bal: 640, limit: 5000, dueDay: 20, duedate: '2026-12-20', stmt: 412.35, payfrom: 'chk', last4: '4821', apr: 22.9, min: 35, lead: 2, upd: '2026-12-01' },
       { id: 'car', name: 'Car loan', type: 'loan', bal: 9800, apr: 6.5, min: 310, upd: '2026-12-01' }
     ],
     goals: [
@@ -74,7 +74,12 @@ function sampleData() {
     actual: {}, applied: {}, payOn: {}, showPlanned: false, interestIn: false,
     kickoff: '2026-12-01', kickDone: true,
     nw: { '2026-07': { a: 9400, d: 12100, dt: '2026-07-01' }, '2026-08': { a: 10100, d: 11700, dt: '2026-08-01' }, '2026-09': { a: 10650, d: 11300, dt: '2026-09-01' }, '2026-10': { a: 11000, d: 10900, dt: '2026-10-01' }, '2026-11': { a: 11400, d: 10600, dt: '2026-11-01' }, '2026-12': { a: 11700, d: 10440, dt: '2026-12-01' } },
-    merch: {}, extra: 100, strategy: 'avalanche'
+    merch: {}, extra: 100, strategy: 'avalanche',
+    charts: [
+      { id: 'ch-takeout', name: 'Take Out', words: [], tags: [], cats: ['Take Out'], by: 'amt' },
+      { id: 'ch-coffee', name: 'Coffee', words: ['coffee'], tags: [], cats: [], by: 'amt' }
+    ],
+    chartSpan: 6, billsIn: false, catsSeen: true
   };
   const remember = (desc, cat, acct) => { plan.merch[desc.toLowerCase()] = { desc, cat, tag: '', acct }; };
   remember("TRADER JOE'S #552", 'Groceries', 'visa');
@@ -209,7 +214,8 @@ async function openApp({ seed = sampleData(), fakeAI = true, outDir = path.join(
     await viewport(height); await ev('scrollTo(0,0)'); await sleep(200);
     await shoot(name, box(DLG), 14);
   }
-  function close() { try { ws.close(); } catch (e) {} browser.kill(); setTimeout(() => fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }), 1000); }
+  function close() { try { ws.close(); } catch (e) {} browser.kill(); // on Windows the browser can still hold files in the profile for a moment; a leftover temp folder is harmless
+    setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch (e) { console.warn('Could not remove the temporary profile ' + profile); } }, 1000); }
 
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
@@ -258,7 +264,7 @@ async function main() {
     // Category rules
     await viewport(900);
     await click('[data-act="trules"]');
-    await dialogShot('category-rules'); await ev(closeDialog);
+    await dialogShot('category-rules', 1600); await ev(closeDialog);
 
     // AI picks to review, with one pick unticked
     await viewport(900);
@@ -277,6 +283,8 @@ async function main() {
       '12/07/2026,ACME HOLDINGS 0091,-25.00', '12/08/2026,ONLINE PMT THANK YOU,412.35'].join('\n');
     await ev(`(()=>{document.querySelector('#ia').value='visa';document.querySelector('#ip').value=${JSON.stringify(csv)};document.querySelector('#ipc').click()})()`);
     await wait(1500);
+    // reading pasted text looks for the account again; pick the card, as you would
+    await ev(`(()=>{const a=document.querySelector('#ia');a.value='visa';a.dispatchEvent(new Event('change',{bubbles:true}))})()`); await wait(300);
     await viewport(2400); await ev('scrollTo(0,0)'); await wait(300);
     await shoot('import-dialog', span("document.querySelector('#dlg h3')", "document.querySelector('#ip').closest('.fld')"), 14);
     await shoot('import-preview', box("document.querySelector('#iprev')"), 14);
@@ -287,6 +295,8 @@ async function main() {
     await tab('accounts'); await shoot('accounts', box(MAIN));
     await tab('trends'); await wait(600); await fitPage();
     await shoot('trends', span(`document.querySelector('#ask')`, `document.querySelectorAll('#main .sec')[1].querySelector('.viz')`));
+    await viewport(3000); await ev('scrollTo(0,0)'); await wait(300);
+    await shoot('trends-charts', span(`document.querySelector('#charts h2')`, `document.querySelector('#charts .chart')`));
 
     // Kickoff (Redo kickoff in the footer)
     await viewport(900); await ev('scrollTo(0,0)');
